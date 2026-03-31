@@ -2,11 +2,17 @@
 import { onMounted, reactive, ref } from 'vue'
 import { apiUrl } from '@/config.js'
 
-
 let form = reactive({
   email: '',
-  password: ''
-});
+  password: '',
+})
+
+let errors = reactive({
+  email: null,
+  password: null,
+  auth: null,
+})
+
 const LoginForm = ref(null)
 let parsleyForm = null
 onMounted(() => {
@@ -20,14 +26,23 @@ const submitForm = async () => {
 
   const response = await fetch(apiUrl + '/login', {
     method: 'POST',
-    Headers: {
+    headers: {
       'Content-Type': 'application/json',
       Accept: 'application/json',
     },
-    body: JSON.stringify(form)
-  });
-
-  const data = await response.json();
+    body: JSON.stringify(form),
+  })
+  const data = await response.json()
+  console.log(data)
+  if (!response.ok) {
+    if (response.status === 422) {
+      errors.email = data.errors.email || null
+      errors.password = data.errors.password || null
+    } else if (response.status === 401) {
+      console.log('amine' + data.message)
+      errors.auth = data.message
+    }
+  }
 }
 </script>
 
@@ -62,7 +77,13 @@ const submitForm = async () => {
           data-parsley-validate
         >
           <div class="input-group">
+            <div v-if="errors.auth" class="field-error">
+              {{ errors.auth }}
+            </div>
             <label>EMAIL</label>
+            <div v-if="errors.email" class="field-error">
+              {{ errors.email[0] }}
+            </div>
             <input
               v-model="form.email"
               type="email"
@@ -73,6 +94,9 @@ const submitForm = async () => {
           <div class="divider"></div>
           <div class="input-group">
             <label>PASSWORD</label>
+            <div v-if="errors.password" class="field-error">
+              {{ errors.email[0] }}
+            </div>
             <input
               v-model="form.password"
               type="password"
@@ -173,6 +197,10 @@ const submitForm = async () => {
   font-size: 14px;
 }
 
+.field-error{
+  color: red;
+  font-size: 14px;
+}
 .info-box {
   background-color: #f7fafc;
   border-radius: 16px;
