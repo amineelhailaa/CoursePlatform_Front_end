@@ -39,7 +39,6 @@ __screenshots__/
 *.timestamp-*-*.mjs
 
 # >>> AI-100-COMMITS-START
-src/views/TeacherDashboardView.vue
 src/views/TeacherMyCoursesView.vue
 .ai-100-temp-files/entry-001.txt
 .ai-100-temp-files/entry-002.txt
