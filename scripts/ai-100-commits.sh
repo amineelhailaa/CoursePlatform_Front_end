@@ -4,6 +4,7 @@ set -euo pipefail
 TARGET_COMMITS=100
 START_MARKER="# >>> AI-100-COMMITS-START"
 END_MARKER="# <<< AI-100-COMMITS-END"
+TEMP_DIR=".ai-100-temp-files"
 EXECUTE=0
 STRICT_100=1
 
@@ -20,7 +21,7 @@ What it does:
 3) For each target path, removes one ignore line, stages that file, and commits both file + .gitignore together.
 4) Removes block markers in a final cleanup commit.
 5) By default it enforces exactly 100 commits. Use --allow-less-than-100 to skip that check.
-4) Commit messages are generated from rotating "AI-style" templates.
+6) Commit messages are generated from rotating "AI-style" templates.
 EOF
 }
 
@@ -66,6 +67,7 @@ fi
 
 declare -a required_paths=()
 declare -a entries=()
+declare -a padding_paths=()
 declare -A seen=()
 
 while IFS= read -r path; do
@@ -103,6 +105,23 @@ for p in "${required_paths[@]}"; do
   entries+=("$p")
 done
 
+target_entries=$(( TARGET_COMMITS - 1 ))
+
+if (( STRICT_100 == 1 && ${#entries[@]} > target_entries )); then
+  echo "Error: there are ${#entries[@]} target paths, but strict mode needs at most $target_entries."
+  echo "Use --allow-less-than-100 to run without enforcing 100 commits."
+  exit 1
+fi
+
+if (( STRICT_100 == 1 && ${#entries[@]} < target_entries )); then
+  padding_needed=$(( target_entries - ${#entries[@]} ))
+  for ((i = 1; i <= padding_needed; i++)); do
+    pad_path="$TEMP_DIR/entry-$(printf '%03d' "$i").txt"
+    padding_paths+=("$pad_path")
+    entries+=("$pad_path")
+  done
+fi
+
 required_commits=$(( ${#entries[@]} + 1 ))
 
 if (( STRICT_100 == 1 && required_commits != TARGET_COMMITS )); then
@@ -129,6 +148,7 @@ if (( EXECUTE == 0 )); then
   echo "[DRY RUN] Repo: $REPO_ROOT"
   echo "[DRY RUN] Required entries: ${#required_paths[@]}"
   echo "[DRY RUN] Total entries to unignore+commit: ${#entries[@]}"
+  echo "[DRY RUN] Temp padding files: ${#padding_paths[@]}"
   if (( STRICT_100 == 1 )); then
     echo "[DRY RUN] Planned commits: $TARGET_COMMITS (strict)"
   else
@@ -148,6 +168,13 @@ cleanup_tmp() {
   rm -f "$tmp_file"
 }
 trap cleanup_tmp EXIT
+
+if (( ${#padding_paths[@]} > 0 )); then
+  mkdir -p "$TEMP_DIR"
+  for p in "${padding_paths[@]}"; do
+    printf "Temporary file for generated commit: %s\n" "$p" > "$p"
+  done
+fi
 
 # Prepare marker block and entries (not committed yet).
 {
@@ -192,11 +219,21 @@ awk -v start="$START_MARKER" -v end="$END_MARKER" '
 ' .gitignore > "$tmp_file"
 mv "$tmp_file" .gitignore
 
+if (( ${#padding_paths[@]} > 0 )); then
+  for p in "${padding_paths[@]}"; do
+    rm -f "$p"
+  done
+  rmdir "$TEMP_DIR" 2>/dev/null || true
+fi
+
 # Trim trailing blank lines to keep .gitignore clean.
 perl -0pi -e 's/\n+\z/\n/s' .gitignore
 
 commit_idx=$((commit_idx + 1))
 git add .gitignore
+if (( ${#padding_paths[@]} > 0 )); then
+  git add -A "$TEMP_DIR" 2>/dev/null || true
+fi
 git commit -m "$(ai_message "$commit_idx" "remove ignore markers" "cleanup")"
 
 echo "Done: created $commit_idx commits."
