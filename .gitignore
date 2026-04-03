@@ -39,7 +39,6 @@ __screenshots__/
 *.timestamp-*-*.mjs
 
 # >>> AI-100-COMMITS-START
-.ai-100-temp-files/entry-022.txt
 .ai-100-temp-files/entry-023.txt
 .ai-100-temp-files/entry-024.txt
 .ai-100-temp-files/entry-025.txt
