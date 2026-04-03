@@ -39,7 +39,6 @@ __screenshots__/
 *.timestamp-*-*.mjs
 
 # >>> AI-100-COMMITS-START
-src/views/HomeView.vue
 src/views/LoginView.vue
 src/views/PaymentCancelView.vue
 src/views/PaymentSuccessView.vue
