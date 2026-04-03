@@ -141,7 +141,7 @@ ai_message() {
   local a="${adj[$((index % ${#adj[@]}))]}"
   local o="${obj[$((index % ${#obj[@]}))]}"
   local v="${verb[$((index % ${#verb[@]}))]}"
-  echo "chore(ai): $phase $target [${index}/${TARGET_COMMITS}] - $a $o that $v history"
+  echo "chore: $phase $target [${index}/${TARGET_COMMITS}] - $a $o that $v history"
 }
 
 if (( EXECUTE == 0 )); then
