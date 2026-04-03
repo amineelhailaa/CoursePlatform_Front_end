@@ -1,4 +1,5 @@
 <script setup>
+import { useAuthStore } from '@/stores/auth.js'
 </script>
 
 <template>
@@ -16,9 +17,10 @@
           <p class="text-gray-500 mb-8 text-base">
             Where to grow your career as a professional: site or social media? Enroll now to level up your skills.
           </p>
-          <button class="bg-primary hover:bg-opacity-90 text-white px-8 py-3 rounded text-sm font-semibold transition shadow-md">
+
+          <router-link to="/register" v-if="!useAuthStore().isLogged" class="bg-primary hover:bg-opacity-90 text-white px-8 py-3 rounded text-sm font-semibold transition shadow-md">
             Register
-          </button>
+          </router-link>
         </div>
 
         <!-- Hero Image Placeholder -->

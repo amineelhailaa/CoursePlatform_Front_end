@@ -1,7 +1,10 @@
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
-import { apiUrl } from '@/config.js'
-
+import { apiUrl, apiV } from '@/config.js'
+import { useAuthStore } from '@/stores/auth.js'
+import { useRouter } from 'vue-router'
+const auth = useAuthStore()
+const router = useRouter()
 let form = reactive({
   email: '',
   password: '',
@@ -12,7 +15,6 @@ let errors = reactive({
   password: null,
   auth: null,
 })
-
 const LoginForm = ref(null)
 let parsleyForm = null
 onMounted(() => {
@@ -23,25 +25,14 @@ const submitForm = async () => {
   if (!parsleyForm.validate()) {
     return
   }
-
-  const response = await fetch(apiUrl + '/login', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Accept: 'application/json',
-    },
-    body: JSON.stringify(form),
-  })
-  const data = await response.json()
-  console.log(data)
-  if (!response.ok) {
-    if (response.status === 422) {
-      errors.email = data.errors.email || null
-      errors.password = data.errors.password || null
-    } else if (response.status === 401) {
-      console.log('amine' + data.message)
-      errors.auth = data.message
-    }
+  const result = await auth.login(form)
+  if (result.ok) {
+    await router.push('/')
+  } else if (result.status === 422) {
+    errors.email = result.data.errors?.email || null
+    errors.password = result.data.errors?.password || null
+  } else {
+    errors.auth = result.data.message || 'Login failed'
   }
 }
 </script>
@@ -197,7 +188,7 @@ const submitForm = async () => {
   font-size: 14px;
 }
 
-.field-error{
+.field-error {
   color: red;
   font-size: 14px;
 }

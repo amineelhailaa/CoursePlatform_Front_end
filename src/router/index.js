@@ -4,6 +4,7 @@ import LoginView from '@/views/LoginView.vue'
 import CoursesView from '../views/CoursesView.vue'
 import FAQView from '../views/FAQView.vue'
 import ContactView from '../views/ContactView.vue'
+import CourseDetail from '@/views/CourseDetail.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -45,6 +46,48 @@ const router = createRouter({
       path: '/register',
       name: 'register',
       component: () => import('../views/RegisterView.vue'),
+    },
+    {
+      path: '/courses/:id',
+      name: 'course-detail',
+      component: CourseDetail,
+      props: true,
+    },
+    {
+      path: '/payments/success',
+      name: 'payments-success',
+      component: () => import('../views/PaymentSuccessView.vue'),
+    },
+    {
+      path: '/payments/cancel',
+      name: 'payments-cancel',
+      component: () => import('../views/PaymentCancelView.vue'),
+    },
+    {
+      path: '/teacher',
+      name: 'teacher-dashboard',
+      component: () => import('../views/TeacherDashboardView.vue'),
+    },
+    {
+      path: '/teacher/courses/create',
+      name: 'teacher-create-course',
+      component: () => import('../views/TeacherCreateCourseView.vue'),
+    },
+    {
+      path: '/teacher/courses',
+      name: 'teacher-my-courses',
+      component: () => import('../views/TeacherMyCoursesView.vue'),
+    },
+    {
+      path: '/profile',
+      name: 'edit profile',
+      component: () => import('../views/ProfileView.vue'),
+
+    },
+    {
+      path: '/studing',
+      name: 'studing',
+      component: () => import('../views/StudingView.vue'),
     }
   ],
 })

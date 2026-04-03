@@ -1,10 +1,11 @@
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
 import { apiUrl, apiV } from '@/config.js'
+import router from '@/router/index.js'
+
 
 const roles = ['teacher', 'student']
 let interestOptions = ref([])
-
 const interests = async () => {
   const response = await fetch(apiUrl + apiV + 'interests', {
     method: 'GET',
@@ -19,6 +20,8 @@ const interests = async () => {
   console.log(interestOptions)
 }
 
+
+
 let registerForm = reactive({
   name: null,
   email: null,
@@ -27,20 +30,30 @@ let registerForm = reactive({
   role: null,
   interest_ids: [],
 })
+
+onMounted(()=>{
+  window.$('#RegisterForm').parsley(); //works
+})
+
 let submitForm = async () => {
   console.log(JSON.stringify(registerForm))
+  const payload = {...registerForm};
+  if(payload.interest_ids == null || payload.interest_ids?.length===0){
+      delete payload.interest_ids;
+  }
   const response = await fetch(apiUrl + '/register', {
     method: 'POST',
     headers: {
       Accept: 'application/json',
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify(registerForm),
+    body: JSON.stringify(payload),
   })
   const data = await response.json()
 
   if (response.ok) {
     console.log('register success')
+    await router.push('/login');
   } else {
     console.log(data)
   }
@@ -190,12 +203,7 @@ onMounted(() => {
                   class="mb-1 block text-xs font-bold uppercase tracking-wide text-slate-400"
                   >Interests</label
                 >
-                <div class="flex flex-col">
-                  <h1>selected interest</h1>
-                  <ul>
-                    <li v-for="int in selectedInterest">{{ int }}</li>
-                  </ul>
-                </div>
+
                 <label v-for="interest in interestOptions"
                   ><input
                     v-model="registerForm.interest_ids"
