@@ -39,7 +39,6 @@ __screenshots__/
 *.timestamp-*-*.mjs
 
 # >>> AI-100-COMMITS-START
-src/views/CourseDetail.vue
 src/views/CoursesView.vue
 src/views/FAQView.vue
 src/views/HomeView.vue
