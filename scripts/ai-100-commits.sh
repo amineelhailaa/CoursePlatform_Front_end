@@ -5,20 +5,21 @@ TARGET_COMMITS=100
 START_MARKER="# >>> AI-100-COMMITS-START"
 END_MARKER="# <<< AI-100-COMMITS-END"
 EXECUTE=0
+STRICT_100=1
 
 usage() {
   cat <<'EOF'
 Usage:
   bash scripts/ai-100-commits.sh --dry-run
   bash scripts/ai-100-commits.sh --execute
+  bash scripts/ai-100-commits.sh --execute --allow-less-than-100
 
 What it does:
 1) Collects all files under src/views plus all added/untracked files.
 2) Appends them to a temporary .gitignore block.
-3) Creates exactly 100 commits:
-   - 1 commit: add temporary block
-   - N commits: remove one ignore line per commit
-   - 1 commit: remove block markers
+3) For each target path, removes one ignore line, stages that file, and commits both file + .gitignore together.
+4) Removes block markers in a final cleanup commit.
+5) By default it enforces exactly 100 commits. Use --allow-less-than-100 to skip that check.
 4) Commit messages are generated from rotating "AI-style" templates.
 EOF
 }
@@ -27,6 +28,7 @@ for arg in "$@"; do
   case "$arg" in
     --execute) EXECUTE=1 ;;
     --dry-run) EXECUTE=0 ;;
+    --allow-less-than-100) STRICT_100=0 ;;
     -h|--help)
       usage
       exit 0
@@ -101,17 +103,13 @@ for p in "${required_paths[@]}"; do
   entries+=("$p")
 done
 
-base_commits=$(( ${#entries[@]} + 2 ))
-if (( base_commits > TARGET_COMMITS )); then
-  echo "Error: need $base_commits commits to remove all required entries, which is more than $TARGET_COMMITS."
-  echo "Reduce required paths or increase target."
+required_commits=$(( ${#entries[@]} + 1 ))
+
+if (( STRICT_100 == 1 && required_commits != TARGET_COMMITS )); then
+  echo "Error: this run would create $required_commits commits, not exactly $TARGET_COMMITS."
+  echo "Use --allow-less-than-100 to run anyway, or adjust target paths."
   exit 1
 fi
-
-padding_needed=$(( TARGET_COMMITS - base_commits ))
-for ((i = 1; i <= padding_needed; i++)); do
-  entries+=(".ai-temp-ignore/entry-$(printf '%03d' "$i")")
-done
 
 adj=(smart clean crisp focused thoughtful steady practical elegant)
 obj=(cleanup pass refactor step improvement touch update tweak iteration)
@@ -130,9 +128,12 @@ ai_message() {
 if (( EXECUTE == 0 )); then
   echo "[DRY RUN] Repo: $REPO_ROOT"
   echo "[DRY RUN] Required entries: ${#required_paths[@]}"
-  echo "[DRY RUN] Padding entries: $padding_needed"
-  echo "[DRY RUN] Total entries to remove one-by-one: ${#entries[@]}"
-  echo "[DRY RUN] Planned commits: $TARGET_COMMITS"
+  echo "[DRY RUN] Total entries to unignore+commit: ${#entries[@]}"
+  if (( STRICT_100 == 1 )); then
+    echo "[DRY RUN] Planned commits: $TARGET_COMMITS (strict)"
+  else
+    echo "[DRY RUN] Planned commits: $required_commits"
+  fi
   echo "[DRY RUN] First 10 required entries:"
   for e in "${required_paths[@]:0:10}"; do
     echo "  - $e"
@@ -148,7 +149,7 @@ cleanup_tmp() {
 }
 trap cleanup_tmp EXIT
 
-# Commit 1: add marker block and all entries.
+# Prepare marker block and entries (not committed yet).
 {
   cat .gitignore
   echo
@@ -160,11 +161,7 @@ trap cleanup_tmp EXIT
 } > "$tmp_file"
 mv "$tmp_file" .gitignore
 
-commit_idx=$((commit_idx + 1))
-git add .gitignore
-git commit --only .gitignore -m "$(ai_message "$commit_idx" "add ignore batch" "views+added-files")"
-
-# Commits 2..99: remove one entry per commit.
+# One commit per target file: unignore + stage file + commit.
 for e in "${entries[@]}"; do
   awk -v target="$e" '
     BEGIN { removed = 0 }
@@ -179,8 +176,13 @@ for e in "${entries[@]}"; do
   mv "$tmp_file" .gitignore
 
   commit_idx=$((commit_idx + 1))
+  if [[ -f "$e" ]]; then
+    git add -f "$e"
+  else
+    echo "Warning: file not found, committing only .gitignore update for: $e"
+  fi
   git add .gitignore
-  git commit --only .gitignore -m "$(ai_message "$commit_idx" "remove ignore line" "$e")"
+  git commit -m "$(ai_message "$commit_idx" "unignore and commit" "$e")"
 done
 
 # Final commit: remove markers and optional trailing blank line created by the block.
@@ -195,7 +197,7 @@ perl -0pi -e 's/\n+\z/\n/s' .gitignore
 
 commit_idx=$((commit_idx + 1))
 git add .gitignore
-git commit --only .gitignore -m "$(ai_message "$commit_idx" "remove ignore markers" "cleanup")"
+git commit -m "$(ai_message "$commit_idx" "remove ignore markers" "cleanup")"
 
 echo "Done: created $commit_idx commits."
 
